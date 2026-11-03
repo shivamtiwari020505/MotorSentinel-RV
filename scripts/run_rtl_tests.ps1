@@ -113,3 +113,17 @@ finally {
     Pop-Location
 }
 Invoke-RtlTest "tb_driver_replay" ($coreRtl + @("tb/tb_driver_replay.sv")) $quiet
+
+# CPU baseline: bit-exact with the same golden vectors as the RTL.
+$baselineTest = Join-Path $driverDir "test_baseline.exe"
+Push-Location $repoRoot
+try {
+    Invoke-Checked "CPU baseline build" {
+        & gcc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Isw/include `
+            -o $baselineTest sw/tests/test_baseline.c sw/lib/motorsentinel_baseline.c
+    }
+    Invoke-Checked "CPU baseline tests" { & $baselineTest $buildDir }
+}
+finally {
+    Pop-Location
+}

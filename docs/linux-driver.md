@@ -11,6 +11,7 @@ needs no out-of-tree kernel module.
 | `msrvctl` | `sw/tools/msrvctl.c` | Command-line tool for bring-up, monitoring and replay |
 | Device-tree overlay | `sw/linux/motorsentinel-overlay.dtso` | Binds the fabric core to `uio_pdrv_genirq` |
 | Model file | `tools/export_model_bin.py` | Writes the 122-word image plus threshold (492 bytes) |
+| CPU baseline | `sw/lib/motorsentinel_baseline.c`, `msrv_bench` | The same data plane on the RISC-V cores, for the CPU-versus-FPGA comparison; see [CPU baseline](cpu-baseline.md) |
 
 ## Build
 

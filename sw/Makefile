@@ -1,6 +1,6 @@
-# libmotorsentinel, msrvctl and the portable host tests.
+# libmotorsentinel, msrvctl, the CPU baseline and the portable host tests.
 #
-#   make -C sw                                     Linux build (library + msrvctl)
+#   make -C sw                                     Linux build (library, msrvctl, msrv_bench)
 #   make -C sw CROSS_COMPILE=riscv64-linux-gnu-    PolarFire SoC (RISC-V Linux)
 #   make -C sw test                                portable host tests, any OS
 #   make -C sw dtbo PLIC_IRQ=<n>                   device-tree overlay
@@ -16,27 +16,41 @@ TARGET := $(if $(CROSS_COMPILE),$(patsubst %-,%,$(CROSS_COMPILE)),native)
 BUILD ?= ../build/sw/$(TARGET)
 CFLAGS ?= -O2
 CFLAGS += -std=c11 -Wall -Wextra -Wpedantic -Werror -Iinclude
+LDFLAGS ?=
+
+HEADERS := include/motorsentinel.h include/motorsentinel_regs.h \
+	include/motorsentinel_uio.h include/motorsentinel_baseline.h
 
 .PHONY: all test dtbo clean
 
-all: $(BUILD)/libmotorsentinel.a $(BUILD)/msrvctl
+all: $(BUILD)/libmotorsentinel.a $(BUILD)/msrvctl $(BUILD)/msrv_bench
 
-test: $(BUILD)/test_motorsentinel
+# Portable: none of the tests needs the Linux UIO backend.
+test: $(BUILD)/test_motorsentinel $(BUILD)/test_baseline
 
-$(BUILD)/%.o: lib/%.c include/motorsentinel.h include/motorsentinel_regs.h include/motorsentinel_uio.h
+$(BUILD)/%.o: lib/%.c $(HEADERS)
 	mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
-$(BUILD)/libmotorsentinel.a: $(BUILD)/motorsentinel.o $(BUILD)/motorsentinel_uio.o
+$(BUILD)/libmotorsentinel.a: $(BUILD)/motorsentinel.o $(BUILD)/motorsentinel_uio.o \
+		$(BUILD)/motorsentinel_baseline.o
 	$(AR) rcs $@ $^
 
 $(BUILD)/msrvctl: tools/msrvctl.c $(BUILD)/libmotorsentinel.a
-	$(CC) $(CFLAGS) -o $@ $< $(BUILD)/libmotorsentinel.a
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $< $(BUILD)/libmotorsentinel.a
 
-# Portable: the UIO backend is not needed by the host tests.
-$(BUILD)/test_motorsentinel: tests/test_motorsentinel.c lib/motorsentinel.c include/motorsentinel.h include/motorsentinel_regs.h
+$(BUILD)/msrv_bench: tools/msrv_bench.c lib/motorsentinel.c lib/motorsentinel_baseline.c $(HEADERS)
 	mkdir -p $(BUILD)
-	$(CC) $(CFLAGS) -o $@ tests/test_motorsentinel.c lib/motorsentinel.c
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ tools/msrv_bench.c lib/motorsentinel.c \
+		lib/motorsentinel_baseline.c
+
+$(BUILD)/test_motorsentinel: tests/test_motorsentinel.c lib/motorsentinel.c $(HEADERS)
+	mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ tests/test_motorsentinel.c lib/motorsentinel.c
+
+$(BUILD)/test_baseline: tests/test_baseline.c lib/motorsentinel_baseline.c $(HEADERS)
+	mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ tests/test_baseline.c lib/motorsentinel_baseline.c
 
 # The PLIC source of the fabric interrupt comes from the integrated design's
 # memory map and is deliberately required rather than guessed.

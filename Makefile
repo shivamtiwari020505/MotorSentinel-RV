@@ -19,11 +19,11 @@ PYTHON ?= python3
 IVERILOG := iverilog -g2012 -Wall -Wno-sensitivity-entire-array
 
 .PHONY: test python-test guard-test feature-test inference-test core-test \
-	reader-test top-test driver-test feature-vectors system-vectors waves \
-	feature-waves core-waves train libero clean
+	reader-test top-test driver-test baseline-test feature-vectors system-vectors \
+	waves feature-waves core-waves train libero clean
 
 test: python-test guard-test feature-test inference-test core-test reader-test top-test \
-	driver-test
+	driver-test baseline-test
 
 python-test:
 	$(PYTHON) -m unittest discover -s tests -v
@@ -64,6 +64,11 @@ driver-test: system-vectors build/tb_driver_replay.vvp
 	$(DRIVER_TEST) --trace build/driver_trace.txt build/motorsentinel_ae_v1.bin \
 		build/system_samples.hex 384
 	vvp build/tb_driver_replay.vvp
+
+# CPU baseline: bit-exact with the same golden vectors as the RTL.
+baseline-test: feature-vectors system-vectors
+	$(MAKE) -C sw test BUILD=../build/sw/host
+	build/sw/host/test_baseline build
 
 # Offline: retrains the committed model (requires NumPy).
 train:
