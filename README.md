@@ -59,7 +59,8 @@ The full table, method and verification boundary are in
 | [Libero](docs/libero-build.md) | Scripted Libero SoC build of `motorsentinel_top` for MPFS250T: synthesis, place and route, timing | script dry-run checked; first Libero run pending |
 | [Linux](docs/linux-driver.md) | `libmotorsentinel` UIO driver, `msrvctl` tool and device-tree overlay | 23 C checks; 197 UIO mapping checks; driver traffic replayed on the RTL (397 checks, scores bit-exact); RISC-V cross-build in CI |
 | [CPU baseline](docs/cpu-baseline.md) | Bit-exact C version of the data plane for the RISC-V cores, plus the `msrv_bench` timer | features, inference and all 9 scenario decisions exact; also run as a RISC-V binary under QEMU in CI |
-| Next | Icicle reference-design overlay, board bring-up and CPU-versus-FPGA measurements | - |
+| [Bring-up preparation](docs/icicle-bringup.md) | Small APB peripheral, Linux checker, pinned Icicle integration Tcl and isolated build runner | 155 RTL checks, 7 CLI cases, 19 build/Tcl tests; real Libero and board runs pending |
+| Next | Actual Libero builds, board bring-up and CPU-versus-FPGA measurements | - |
 
 The [APB register map](docs/register-map.md) defines the control plane, and the
 [Icicle integration baseline](docs/icicle-integration.md) pins the intended
@@ -88,7 +89,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\run_rtl_tests.ps1
 ```
 
 The test runs the Python unit tests, regenerates deterministic golden vectors,
-and runs seven self-checking RTL simulations: the safety kernel, the feature
+and runs eight self-checking RTL simulations: the bring-up peripheral, safety kernel, feature
 extractor, the EdgeMatrix-RV inference engine, the end-to-end attack
 scenarios, the ADXL345 I2C reader, the pins-to-motor integration and the
 C driver's register traffic replayed against the RTL. It also runs the C

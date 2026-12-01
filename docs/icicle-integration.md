@@ -6,8 +6,12 @@ rather than a blank Libero project. The initial reproducible baseline is:
 - Libero SoC 2025.2;
 - Icicle reference design tag `v2026.04`;
 - production `MPFS250T` target;
-- FIC3 at 50 MHz for APB control and status; and
-- a later 125 MHz compute domain with explicit clock-domain crossing.
+- FIC3 at 50 MHz for control and computation through first board integration.
+
+The first register-access integration is implemented in the
+[bring-up flow](icicle-bringup.md). It uses the exact reference commit
+`fd0aebb95776a726d3dc6d42c0dd7d0bec89d798` behind `v2026.04`.
+Additional clock domains are deferred until the complete demonstration works.
 
 ## Proposed connection
 

@@ -20,10 +20,10 @@ IVERILOG := iverilog -g2012 -Wall -Wno-sensitivity-entire-array
 
 .PHONY: test python-test guard-test feature-test inference-test core-test \
 	reader-test top-test driver-test baseline-test uio-test feature-vectors system-vectors \
-	waves feature-waves core-waves train libero clean
+	waves feature-waves core-waves train libero bringup-test clean
 
 test: python-test guard-test feature-test inference-test core-test reader-test top-test \
-	driver-test baseline-test uio-test
+	driver-test baseline-test uio-test bringup-test
 
 python-test:
 	$(PYTHON) -m unittest discover -s tests -v
@@ -81,9 +81,15 @@ train:
 # Requires Libero SoC with a license covering MPFS250T; not part of `test`.
 LIBERO ?= libero
 libero:
-	mkdir -p build/libero
-	$(LIBERO) SCRIPT:fpga/libero/build_motorsentinel.tcl LOGFILE:build/libero/libero.log
-	$(PYTHON) tools/libero_report.py --build-dir build/libero
+	$(PYTHON) tools/fpga_build.py --libero "$(LIBERO)"
+
+bringup-test: build/tb_motorsentinel_bringup.vvp
+	vvp build/tb_motorsentinel_bringup.vvp
+	$(MAKE) -C sw bringup-test BUILD=../build/sw/host
+
+build/tb_motorsentinel_bringup.vvp: rtl/motorsentinel_bringup_apb.sv tb/tb_motorsentinel_bringup.sv
+	mkdir -p build
+	$(IVERILOG) -s tb_motorsentinel_bringup -o $@ $^
 
 waves:
 	mkdir -p build

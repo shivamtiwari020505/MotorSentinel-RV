@@ -15,7 +15,11 @@ jobs:
       - name: Install Icarus Verilog, RISC-V GCC, QEMU and the device-tree compiler
         run: |
           sudo apt-get update
-          sudo apt-get install -y iverilog gcc-riscv64-linux-gnu qemu-user device-tree-compiler
+          sudo apt-get install -y iverilog tcl gcc-riscv64-linux-gnu qemu-user device-tree-compiler
+      - name: Check pinned Icicle reference and prepare an isolated bring-up build
+        run: |
+          git clone --depth 1 --branch v2026.04 https://github.com/polarfire-soc/icicle-kit-reference-design.git build/vendor/icicle-kit-reference-design
+          python3 tools/fpga_build.py --target icicle-bringup --prepare-only
       - name: Run Python, RTL, C driver and CPU baseline regressions
         run: make test
       - name: Build the Linux driver and benchmark natively and for RISC-V Linux
@@ -28,6 +32,6 @@ jobs:
           make -C sw test CROSS_COMPILE=riscv64-linux-gnu- LDFLAGS=-static
           qemu-riscv64 build/sw/riscv64-linux-gnu/test_baseline build
       - name: Run UIO mapping tests as a RISC-V binary (QEMU user mode)
-        run: make -C sw uio-test CROSS_COMPILE=riscv64-linux-gnu- LDFLAGS=-static RUNNER=qemu-riscv64
+        run: make -C sw uio-test bringup-test CROSS_COMPILE=riscv64-linux-gnu- LDFLAGS=-static RUNNER=qemu-riscv64
       - name: Compile the device-tree overlay (syntax check, example PLIC source)
-        run: make -C sw dtbo PLIC_IRQ=0x80
+        run: make -C sw dtbo bringup-dtbo PLIC_IRQ=0x80

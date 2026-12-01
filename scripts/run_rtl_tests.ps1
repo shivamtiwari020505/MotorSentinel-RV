@@ -72,6 +72,9 @@ $coreRtl = $engineRtl + @("rtl/motorsentinel_integrity_monitor.sv") +
     $featureRtl + $guardRtl + @("rtl/motorsentinel_core_apb.sv")
 $quiet = @("-Wno-sensitivity-entire-array")
 
+Invoke-RtlTest "tb_motorsentinel_bringup" `
+    @("rtl/motorsentinel_bringup_apb.sv", "tb/tb_motorsentinel_bringup.sv") $quiet
+
 Invoke-RtlTest "tb_motorsentinel_guard" ($guardRtl + @("tb/tb_motorsentinel_guard.sv"))
 Invoke-RtlTest "tb_motorsentinel_feature_extractor" `
     ($featureRtl + @("tb/tb_motorsentinel_feature_extractor.sv")) $quiet

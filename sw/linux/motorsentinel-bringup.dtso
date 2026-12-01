@@ -1,0 +1,13 @@
+// Polling-only bring-up peripheral. Do not load alongside the full-core node.
+// Confirm the generated Libero memory map before deploying this address.
+/dts-v1/;
+/plugin/;
+
+&{/} {
+    motorsentinel_bringup: motorsentinel-bringup@40000600 {
+        compatible = "shivamtiwari020505,motorsentinel-bringup";
+        linux,uio-name = "motorsentinel-bringup";
+        reg = <0x0 0x40000600 0x0 0x100>;
+        status = "okay";
+    };
+};

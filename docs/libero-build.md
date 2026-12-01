@@ -39,10 +39,28 @@ make libero                 # uses `libero` on PATH
 make libero LIBERO=/opt/microchip/Libero_SoC_2025.2/Libero/bin/libero
 ```
 
-The project is recreated in `build/libero/motorsentinel` on every run. The
-full Libero log is `build/libero/libero.log`, and `build/libero/summary.md`
-collects the resource-usage table and the timing-slack lines copied verbatim
-from Libero's reports.
+The entry points now use `tools/fpga_build.py`. Each invocation creates a
+fresh directory under `build/fpga/`, snapshots RTL/Tcl/constraints and records
+their SHA-256 hashes plus the source commit in `manifest.json`. Existing
+projects are preserved. Each run contains `console.log`, `libero.log` and
+`summary.md`. The summary reproduces report excerpts; timing closure still
+requires review of the real timing and constraint-coverage reports.
+
+Before running the tool:
+
+```powershell
+python tools/fpga_build.py --preflight
+python tools/fpga_build.py --prepare-only
+```
+
+Preflight reports executable availability; it does not check out a license.
+Preparation snapshots inputs without running synthesis. Actual runs require
+Libero 2025.2, checked inside Tcl. A nonzero tool exit or missing script
+completion marker records a failed run. Direct Tcl invocation also refuses
+to overwrite an existing project.
+
+For the first small peripheral integrated into the official reference
+design, see [Icicle bring-up](icicle-bringup.md).
 
 ## What the build contains
 

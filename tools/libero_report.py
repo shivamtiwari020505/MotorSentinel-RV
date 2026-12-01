@@ -10,6 +10,7 @@ not compute or estimate anything itself.
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 import re
 
@@ -50,14 +51,15 @@ def build_failures(log: Path) -> list[str]:
     return [line for line in _read(log) if "MSRV: FAILED" in line or "ERROR" in line][:20]
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--build-dir", type=Path, default=Path("build/libero"))
-    args = parser.parse_args()
-    project = args.build_dir / "motorsentinel"
-
+def summarize(build_dir: Path) -> Path:
+    manifest_path = build_dir / "manifest.json"
+    manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+    project = (build_dir / "ref/BASE_DESIGN_FD0AEBB9" if manifest.get("target") == "icicle-bringup"
+               else build_dir / "motorsentinel")
     out = ["# MotorSentinel-RV Libero build summary", ""]
-    failures = build_failures(args.build_dir / "libero.log")
+    out += [f"Run status: **{manifest.get('status', 'unknown: no run manifest')}**.", "",
+            "These are report excerpts, not a timing-closure or board-readiness verdict.", ""]
+    failures = build_failures(build_dir / "libero.log") + build_failures(build_dir / "console.log")
     if failures:
         out += ["## Build errors", "", "```text", *failures, "```", ""]
 
@@ -76,11 +78,19 @@ def main() -> None:
     else:
         out += ["No timing report found.", ""]
 
-    summary = args.build_dir / "summary.md"
+    summary = build_dir / "summary.md"
     summary.parent.mkdir(parents=True, exist_ok=True)
     summary.write_text("\n".join(out) + "\n", encoding="utf-8")
     print("\n".join(out))
     print(f"wrote {summary}")
+    return summary
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--build-dir", type=Path, default=Path("build/libero"))
+    args = parser.parse_args()
+    summarize(args.build_dir)
 
 
 if __name__ == "__main__":

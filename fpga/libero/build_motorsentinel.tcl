@@ -10,10 +10,9 @@
 # or run scripts/run_libero.ps1, which locates Libero and summarizes reports.
 #
 # The repository is found from this script's own location and the project is
-# written to <repo_root>/build/libero. Optional SCRIPT_ARGS "<repo_root>
-# <build_dir>" override both, but Libero splits SCRIPT_ARGS on spaces, so use
-# them only with paths that contain none. The project directory is recreated
-# on every run so the result depends only on the checked-in sources.
+# written to MSRV_BUILD_DIR, or <repo_root>/build/libero for direct use.
+# Existing projects are never deleted or reopened. The Python launcher
+# creates a fresh run directory and a source snapshot for each invocation.
 #
 # In this standalone build the APB bus and sensor pins become device I/Os with
 # automatic placement. Board pin assignment and the MSS/CoreAPB3 connection
@@ -22,11 +21,8 @@
 set script_dir [file dirname [file normalize [info script]]]
 set repo_root  [file dirname [file dirname $script_dir]]
 set build_dir  [file join $repo_root build libero]
-if {[info exists argv] && [llength $argv] >= 1} {
-    set repo_root [file normalize [lindex $argv 0]]
-}
-if {[info exists argv] && [llength $argv] >= 2} {
-    set build_dir [file normalize [lindex $argv 1]]
+if {[info exists ::env(MSRV_BUILD_DIR)]} {
+    set build_dir [file normalize $::env(MSRV_BUILD_DIR)]
 }
 
 set project_name {motorsentinel}
@@ -63,9 +59,16 @@ proc msrv_step {name body} {
 puts "MSRV: repository  $repo_root"
 puts "MSRV: project     $project_dir"
 
-if {[file exists $project_dir]} {
-    file delete -force $project_dir
+if {[file exists $project_dir]} { error "project already exists; use a fresh build directory: $project_dir" }
+foreach relative $rtl_files {
+    if {![file isfile [file join $repo_root $relative]]} { error "missing source $relative" }
 }
+if {![file isfile $sdc_file]} { error "missing constraints $sdc_file" }
+set msrv_libero_version [get_libero_version]
+if {![regexp {^2025\.2([. ]|$)} $msrv_libero_version]} {
+    error "Libero SoC 2025.2 required; found $msrv_libero_version"
+}
+puts "MSRV: Libero $msrv_libero_version"
 file mkdir $build_dir
 
 msrv_step {create project} {

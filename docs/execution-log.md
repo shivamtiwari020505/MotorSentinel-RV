@@ -1,5 +1,36 @@
 # MotorSentinel-RV execution log
 
+## December 1, 2026: first board bring-up preparation checkpoint
+
+Saved at the user's request to conserve the remaining session usage.
+The earlier UIO commit `926b779` passed its complete
+[GitHub CI run](https://github.com/shivamtiwari020505/MotorSentinel-RV/actions/runs/46678318215),
+including RISC-V/QEMU and the full-core overlay syntax check.
+
+This next stage implements the [Icicle bring-up flow](icicle-bringup.md):
+
+- A polling-only APB peripheral and Linux checking utility.
+- Integration Tcl against reference commit
+  `fd0aebb95776a726d3dc6d42c0dd7d0bec89d798` (downloaded locally).
+- Isolated Libero runs with source snapshots, hashes, a manifest and logs;
+  existing projects are preserved. Both entry points use the new runner.
+- CI coverage for preparation, Tcl tests, the peripheral, the CLI and its
+  RISC-V execution, and the new overlay's syntax.
+
+Local verification passed: **45 Python tests** (including 19 build/Tcl tests),
+**155 RTL checks**, **7 CLI cases**, native Linux utility build, and a real
+isolated preparation using the pinned upstream checkout. Tcl tests emulate
+vendor commands. The previous full-core RTL was not changed or rerun for
+this independent peripheral addition. This checkpoint's CI has not yet
+been observed; the successful remote result above applies to `926b779`.
+
+Remaining work: install/find and license Libero 2025.2, execute the standalone
+and bring-up flows, resolve any actual Libero DRC/API/timing issues, compile
+the new device-tree overlay, and perform the board check. No synthesis,
+place-and-route, timing-closure or board result is claimed for this stage.
+The [build guide](libero-build.md) and [bring-up guide](icicle-bringup.md)
+contain the commands needed to resume.
+
 ## December 1, 2026: pre-board software baseline
 
 Started from a clean checkout of `0d69a04ec02f28d5a7ec1329e07181f4997c1571`.
