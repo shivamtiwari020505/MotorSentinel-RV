@@ -40,7 +40,13 @@ static int read_sysfs_number(const char *path, unsigned long *value)
         return -1;
     errno = 0;
     *value = strtoul(text, &end, 0);
-    return (errno || end == text) ? -1 : 0;
+    if (errno)
+        return -1;
+    if (text[0] < '0' || text[0] > '9' || end == text || *end != '\0') {
+        errno = EINVAL;
+        return -1;
+    }
+    return 0;
 }
 
 static int find_device(char *device, size_t size)
@@ -78,8 +84,9 @@ int msrv_uio_open(msrv_uio *uio, const char *device)
         return MSRV_ERR_IO;
     }
 
-    /* Map 0 attributes: region size and its offset inside the first page
-     * (the 256-byte APB slot is not page aligned). */
+    /* uio_pdrv_genirq's map0 size already includes the page offset and
+     * page rounding. Add offset only to the pointer returned by mmap,
+     * never to the mapping length (the APB slot is not page aligned). */
     base = strrchr(uio->device, '/');
     base = base ? base + 1 : uio->device;
     snprintf(path, sizeof(path), "/sys/class/uio/%s/maps/map0/size", base);
@@ -87,23 +94,31 @@ int msrv_uio_open(msrv_uio *uio, const char *device)
         return MSRV_ERR_IO;
     snprintf(path, sizeof(path), "/sys/class/uio/%s/maps/map0/offset", base);
     if (read_sysfs_number(path, &offset) != 0)
-        offset = 0;
+        return MSRV_ERR_IO;
+
+    page = sysconf(_SC_PAGESIZE);
+    if (page <= 0 || size == 0 || size % (unsigned long)page != 0 ||
+        offset >= (unsigned long)page || offset % sizeof(uint32_t) != 0 ||
+        offset > size || size - offset < 0x100u) {
+        /* The complete 256-byte APB slot must fit inside the mapping. */
+        errno = EINVAL;
+        return MSRV_ERR_IO;
+    }
 
     uio->fd = open(uio->device, O_RDWR | O_CLOEXEC);
     if (uio->fd < 0)
         return MSRV_ERR_IO;
 
-    page = sysconf(_SC_PAGESIZE);
-    if (page <= 0)
-        page = 4096;
-    uio->map_length = (size_t)((offset + size + (unsigned long)page - 1) /
-                               (unsigned long)page * (unsigned long)page);
+    uio->map_length = (size_t)size;
     uio->map = mmap(NULL, uio->map_length, PROT_READ | PROT_WRITE, MAP_SHARED,
                     uio->fd, 0);
     if (uio->map == MAP_FAILED) {
+        int saved_errno = errno;
         uio->map = NULL;
         close(uio->fd);
         uio->fd = -1;
+        uio->map_length = 0;
+        errno = saved_errno;
         return MSRV_ERR_IO;
     }
     uio->regs = (volatile uint32_t *)((volatile uint8_t *)uio->map + offset);
@@ -118,6 +133,7 @@ void msrv_uio_close(msrv_uio *uio)
         close(uio->fd);
     uio->map = NULL;
     uio->regs = NULL;
+    uio->map_length = 0;
     uio->fd = -1;
 }
 

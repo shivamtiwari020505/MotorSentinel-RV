@@ -19,11 +19,11 @@ PYTHON ?= python3
 IVERILOG := iverilog -g2012 -Wall -Wno-sensitivity-entire-array
 
 .PHONY: test python-test guard-test feature-test inference-test core-test \
-	reader-test top-test driver-test baseline-test feature-vectors system-vectors \
+	reader-test top-test driver-test baseline-test uio-test feature-vectors system-vectors \
 	waves feature-waves core-waves train libero clean
 
 test: python-test guard-test feature-test inference-test core-test reader-test top-test \
-	driver-test baseline-test
+	driver-test baseline-test uio-test
 
 python-test:
 	$(PYTHON) -m unittest discover -s tests -v
@@ -69,6 +69,10 @@ driver-test: system-vectors build/tb_driver_replay.vvp
 baseline-test: feature-vectors system-vectors
 	$(MAKE) -C sw test BUILD=../build/sw/host
 	build/sw/host/test_baseline build
+
+# Linux UIO syscall-boundary tests need no board or elevated privileges.
+uio-test:
+	$(MAKE) -C sw uio-test BUILD=../build/sw/host
 
 # Offline: retrains the committed model (requires NumPy).
 train:

@@ -58,6 +58,7 @@ follow that order.
 | Test | What it proves | Result |
 | --- | --- | --- |
 | `sw/tests/test_motorsentinel.c` (host, any OS) | CRC-32 against the IEEE check value and the Python/RTL model CRC; model-file parsing; exact register packing; every CONTROL write restates the enable level, so clear and arm never disable the core; model-load success and failure; fault decoding | 23 checks |
+| `sw/tests/test_uio.c` (Linux) | Calls the real UIO backend with wrapped sysfs/device system calls; verifies the unaligned APB mapping, aligned and multi-page regions, 4/64 KiB pages, discovery, invalid metadata, open/mmap failures and resource cleanup | 197 checks |
 | Driver-to-RTL replay (`tb/tb_driver_replay.sv`) | The library records its register traffic for identify, model load, configure, start and 384 injected samples. The bench drives that traffic into `motorsentinel_core_apb`, checks every read the driver depends on, and really polls every driver wait condition. | 397 checks; both window scores bit-exact with Python; motor armed, no fault |
 | CI | Native Linux and `riscv64-linux-gnu` builds of the library and `msrvctl` with `-Wall -Wextra -Wpedantic -Werror`; overlay compiled with `dtc` | every push |
 
@@ -65,8 +66,35 @@ The replay already caught one mismatch: the trace recorder assumed
 `CORE_CONTROL` resets to 0, but the hardware resets with DATA_READY mode
 selected. The driver itself was correct, because it preserves that bit.
 
+## UIO mapping contract
+
+`uio_pdrv_genirq` publishes a page-aligned `map0/size` that already includes
+the device's offset within its first page. The backend maps exactly that
+size, then adds `map0/offset` to the returned pointer. For the provisional
+`0x40000600`, 256-byte APB slot and 4 KiB pages, the size is `0x1000` and
+the offset is `0x600`. Adding the offset to the length again would request
+two pages and Linux would reject the mapping. The backend requires readable,
+valid size/offset metadata, word alignment and space for the whole APB slot;
+it reports an error before accessing hardware if those checks fail.
+
+The overlay sets `linux,uio-name = "motorsentinel"` explicitly so discovery
+does not depend on how the running kernel formats a device-tree node name.
+See the [Linux UIO documentation](https://www.kernel.org/doc/html/latest/driver-api/uio-howto.html)
+and the [platform driver's mapping calculation](https://github.com/torvalds/linux/blob/v6.6/drivers/uio/uio_pdrv_genirq.c#L193-L197).
+
+Run the board-free mapping tests on Linux:
+
+```sh
+make uio-test
+make -C sw uio-test CROSS_COMPILE=riscv64-linux-gnu- LDFLAGS=-static RUNNER=qemu-riscv64
+```
+
+`make test` includes the native UIO tests. The Windows PowerShell regression
+runs the portable software/RTL tests; use WSL for the Linux UIO tests.
+
 ## Not yet verified
 
-The UIO backend's `mmap` and interrupt path, and `msrvctl` against a real
-`/dev/uioN`, need the board. They are compiled in CI but have not run on the
-Icicle Kit.
+Real kernel/device mapping, interrupt delivery and `msrvctl` against the
+Icicle Kit's `/dev/uioN` still need the board. The system-call emulation
+does not establish the kit's final address, kernel configuration, interrupt
+number or electrical behavior.

@@ -5,8 +5,8 @@
  * Linux UIO backend for libmotorsentinel.
  *
  * The device is bound to uio_pdrv_genirq through the device-tree node in
- * sw/linux/motorsentinel-overlay.dtso. Its UIO name is the node name,
- * "motorsentinel".
+ * sw/linux/motorsentinel-overlay.dtso. The overlay explicitly sets its UIO
+ * name to "motorsentinel" for discovery across kernel versions.
  */
 
 #include <stddef.h>

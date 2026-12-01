@@ -57,13 +57,16 @@ The full table, method and verification boundary are in
 | [3](docs/milestone-3.md) | EdgeMatrix-RV autoencoder, CRC-checked model store, sensor-integrity monitor, integrated `motorsentinel_core_apb` | 96 inferences and 9 scenarios bit-exact |
 | [4](docs/milestone-4.md) | ADXL345 I2C reader (Fast-mode, clock stretching, DATA_READY, NACK recovery) and pins-to-motor `motorsentinel_top` | I2C timing verified; window scores from the I2C pins bit-exact |
 | [Libero](docs/libero-build.md) | Scripted Libero SoC build of `motorsentinel_top` for MPFS250T: synthesis, place and route, timing | script dry-run checked; first Libero run pending |
-| [Linux](docs/linux-driver.md) | `libmotorsentinel` UIO driver, `msrvctl` tool and device-tree overlay | 23 C checks; driver traffic replayed on the RTL (397 checks, scores bit-exact); RISC-V cross-build in CI |
+| [Linux](docs/linux-driver.md) | `libmotorsentinel` UIO driver, `msrvctl` tool and device-tree overlay | 23 C checks; 197 UIO mapping checks; driver traffic replayed on the RTL (397 checks, scores bit-exact); RISC-V cross-build in CI |
 | [CPU baseline](docs/cpu-baseline.md) | Bit-exact C version of the data plane for the RISC-V cores, plus the `msrv_bench` timer | features, inference and all 9 scenario decisions exact; also run as a RISC-V binary under QEMU in CI |
 | Next | Icicle reference-design overlay, board bring-up and CPU-versus-FPGA measurements | - |
 
 The [APB register map](docs/register-map.md) defines the control plane, and the
 [Icicle integration baseline](docs/icicle-integration.md) pins the intended
 Libero and reference-design flow.
+
+Current implementation work and bring-up gates are recorded in the
+[execution log](docs/execution-log.md).
 
 ## Run the RTL regression
 
@@ -74,6 +77,9 @@ On Linux:
 ```sh
 make test
 ```
+
+When switching from the Windows runner to Linux/WSL in the same checkout,
+use `make -B test` to rebuild simulator binaries for Linux.
 
 On Windows PowerShell:
 
@@ -86,9 +92,10 @@ and runs seven self-checking RTL simulations: the safety kernel, the feature
 extractor, the EdgeMatrix-RV inference engine, the end-to-end attack
 scenarios, the ADXL345 I2C reader, the pins-to-motor integration and the
 C driver's register traffic replayed against the RTL. It also runs the C
-driver's unit tests and the CPU baseline's bit-exactness tests; CI
-additionally cross-compiles the driver for RISC-V Linux and runs the baseline
-test as a RISC-V binary under QEMU. Use `make waves`, `make feature-waves` or `make core-waves` for
+driver's unit tests and the CPU baseline's bit-exactness tests. Linux also
+runs the UIO backend's mapping and cleanup tests. CI cross-compiles the
+driver for RISC-V Linux and runs the baseline and UIO tests as RISC-V
+binaries under QEMU. Use `make waves`, `make feature-waves` or `make core-waves` for
 waveforms, or add `-Waves` to the PowerShell command. GitHub Actions runs the
 same regression on every push and pull request. The regression needs only the
 Python standard library; `make train` retrains the committed model offline and

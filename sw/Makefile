@@ -17,16 +17,27 @@ BUILD ?= ../build/sw/$(TARGET)
 CFLAGS ?= -O2
 CFLAGS += -std=c11 -Wall -Wextra -Wpedantic -Werror -Iinclude
 LDFLAGS ?=
+RUNNER ?=
 
 HEADERS := include/motorsentinel.h include/motorsentinel_regs.h \
 	include/motorsentinel_uio.h include/motorsentinel_baseline.h
 
-.PHONY: all test dtbo clean
+.PHONY: all test uio-test dtbo clean
 
 all: $(BUILD)/libmotorsentinel.a $(BUILD)/msrvctl $(BUILD)/msrv_bench
 
 # Portable: none of the tests needs the Linux UIO backend.
 test: $(BUILD)/test_motorsentinel $(BUILD)/test_baseline
+
+# Linux-only: emulate sysfs and UIO system calls at the linker boundary.
+# RUNNER=qemu-riscv64 and LDFLAGS=-static also exercise the RISC-V binary.
+uio-test: $(BUILD)/test_uio
+	$(RUNNER) $(BUILD)/test_uio
+
+$(BUILD)/test_uio: tests/test_uio.c lib/motorsentinel_uio.c $(HEADERS)
+	mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ tests/test_uio.c lib/motorsentinel_uio.c \
+		-Wl,--wrap=fopen,--wrap=open,--wrap=close,--wrap=sysconf,--wrap=mmap,--wrap=munmap
 
 $(BUILD)/%.o: lib/%.c $(HEADERS)
 	mkdir -p $(BUILD)
